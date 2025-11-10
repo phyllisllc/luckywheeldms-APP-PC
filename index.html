@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>幸运抽奖</title>
+  <title>幸运抽奖 - 管理系统</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
   <script>
@@ -13,6 +13,8 @@
           colors: {
             primary: '#3B82F6',
             secondary: '#EC4899',
+            admin: '#10B981', // 管理员主题色
+            danger: '#EF4444',
           },
           fontSize: {
             // 微信风格的字体大小 - 移动设备优化
@@ -52,6 +54,18 @@
         display: flex;
         align-items: center;
         justify-content: center;
+      }
+      /* 管理员界面样式 */
+      .admin-panel {
+        background: rgba(16, 185, 129, 0.05);
+        border: 1px solid rgba(16, 185, 129, 0.2);
+      }
+      .admin-input {
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+      .admin-input:focus {
+        border-color: #10B981;
+        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
       }
     }
   </style>
@@ -114,10 +128,78 @@
         overflow-y: auto;
       }
     }
+    
+    /* 管理员登录按钮样式 */
+    #admin-login-toggle {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 100;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    #admin-login-toggle:hover {
+      background: white;
+      transform: scale(1.1);
+    }
+    
+    /* 编辑项目的触摸反馈 */
+    .edit-item {
+      transition: all 0.2s ease;
+    }
+    
+    .edit-item:hover {
+      background: rgba(16, 185, 129, 0.1);
+    }
+    
+    /* 图标选择器样式 */
+    .icon-selector {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+    
+    .icon-option {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .icon-option:hover {
+      background: #f3f4f6;
+    }
+    
+    .icon-option.selected {
+      background: #10B981;
+      color: white;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-gradient-to-b from-blue-50 to-purple-50">
   <!-- 头部区域 - 移动设备优化 -->
+  <!-- 管理员登录触发按钮 -->
+  <div id="admin-login-toggle" title="管理员入口">
+    <i class="fa fa-cog text-gray-600"></i>
+  </div>
+  
   <header class="relative py-6 px-5 text-center pt-12 pb-8">
     <!-- 添加顶部安全区域 -->
     <div class="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-blue-50 to-transparent"></div>
@@ -271,10 +353,175 @@
     </div>
   </div>
   
+  <!-- 管理员登录弹窗 -->
+  <div id="admin-login-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden modal-container">
+    <div class="bg-white rounded-xl w-[90%] max-w-sm overflow-hidden transform transition-all duration-300 scale-100 modal-content">
+      <div class="bg-admin p-4 text-center">
+        <h3 class="text-white text-mobile-lg font-bold">管理员登录</h3>
+      </div>
+      <div class="p-6">
+        <div class="mb-4">
+          <label for="admin-username" class="block text-gray-700 mb-2 text-mobile-sm">用户名</label>
+          <input 
+            type="text" 
+            id="admin-username" 
+            class="admin-input w-full px-4 py-4 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-admin/50 focus:border-admin text-gray-800 text-mobile-base"
+            placeholder="请输入管理员用户名"
+          >
+        </div>
+        <div class="mb-6">
+          <label for="admin-password" class="block text-gray-700 mb-2 text-mobile-sm">密码</label>
+          <input 
+            type="password" 
+            id="admin-password" 
+            class="admin-input w-full px-4 py-4 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-admin/50 focus:border-admin text-gray-800 text-mobile-base"
+            placeholder="请输入管理员密码"
+          >
+        </div>
+        <div id="admin-login-error" class="text-red-500 text-mobile-xs mb-4 hidden">用户名或密码错误</div>
+        <button id="admin-login-btn" class="touch-target bg-admin text-white py-4 px-8 rounded-full font-bold w-full shadow-lg hover:bg-admin/90 transition-all">
+          登录
+        </button>
+        <button id="admin-cancel-login" class="touch-target mt-4 w-full py-3 text-gray-600 font-medium text-mobile-sm">
+          取消
+        </button>
+        <button id="admin-change-password" class="touch-target mt-2 w-full py-2 text-primary font-medium text-mobile-xs">
+          修改密码
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 管理员编辑界面弹窗 -->
+  <div id="admin-panel-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden modal-container">
+    <div class="bg-white rounded-xl w-[90%] max-w-md overflow-hidden transform transition-all duration-300 scale-100 modal-content max-h-[90vh] overflow-y-auto">
+      <div class="bg-admin p-4 text-center sticky top-0 z-10">
+        <h3 class="text-white text-mobile-lg font-bold">管理员编辑面板</h3>
+        <div class="text-white/80 text-mobile-xs mt-1">当前登录: <span id="current-admin">未登录</span></div>
+      </div>
+      <div class="p-5">
+        <!-- 奖品编辑列表 -->
+        <div class="mb-6">
+          <h4 class="font-bold text-gray-800 mb-3 flex items-center">
+            <i class="fa fa-gift text-admin mr-2"></i>奖品管理
+          </h4>
+          <div id="prize-edit-list" class="space-y-4">
+            <!-- 奖品编辑项将动态生成 -->
+          </div>
+        </div>
+        
+        <!-- 修改日志 -->
+        <div class="mb-6">
+          <h4 class="font-bold text-gray-800 mb-3 flex items-center">
+            <i class="fa fa-history text-admin mr-2"></i>修改日志
+          </h4>
+          <div id="change-log" class="bg-gray-50 rounded-lg p-4 max-h-40 overflow-y-auto text-mobile-xs text-gray-600">
+            <div class="text-center text-gray-400">暂无修改记录</div>
+          </div>
+        </div>
+        
+        <!-- 操作按钮 -->
+        <div class="flex space-x-4">
+          <button id="admin-save-changes" class="touch-target flex-1 bg-admin text-white py-3 rounded-lg font-bold shadow-md hover:bg-admin/90 transition-all">
+            保存修改
+          </button>
+          <button id="admin-logout" class="touch-target bg-gray-200 text-gray-700 py-3 px-4 rounded-lg font-medium hover:bg-gray-300 transition-all">
+            <i class="fa fa-sign-out mr-1"></i> 退出
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 确认弹窗 -->
+  <div id="confirm-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden modal-container">
+    <div class="bg-white rounded-xl w-[80%] max-w-sm overflow-hidden transform transition-all duration-300 scale-100 modal-content">
+      <div class="p-6">
+        <h3 class="text-center text-mobile-lg font-bold text-gray-800 mb-4">确认操作</h3>
+        <p id="confirm-message" class="text-gray-600 text-center mb-6">确定要执行此操作吗？</p>
+        <div class="flex space-x-3">
+          <button id="confirm-cancel" class="touch-target flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-medium hover:bg-gray-300 transition-all">
+            取消
+          </button>
+          <button id="confirm-ok" class="touch-target flex-1 bg-primary text-white py-3 rounded-lg font-bold shadow-md hover:bg-primary/90 transition-all">
+            确定
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 密码修改弹窗 -->
+  <div id="change-password-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden modal-container">
+    <div class="bg-white rounded-xl w-[90%] max-w-sm overflow-hidden transform transition-all duration-300 scale-100 modal-content">
+      <div class="bg-admin p-4 text-center">
+        <h3 class="text-white text-mobile-lg font-bold">修改密码</h3>
+      </div>
+      <div class="p-6">
+        <div class="mb-4">
+          <label for="current-password" class="block text-gray-700 mb-2 text-mobile-sm">当前密码</label>
+          <input 
+            type="password" 
+            id="current-password" 
+            class="admin-input w-full px-4 py-4 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-admin/50 focus:border-admin text-gray-800 text-mobile-base"
+            placeholder="请输入当前密码"
+          >
+        </div>
+        <div class="mb-4">
+          <label for="new-password" class="block text-gray-700 mb-2 text-mobile-sm">新密码</label>
+          <input 
+            type="password" 
+            id="new-password" 
+            class="admin-input w-full px-4 py-4 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-admin/50 focus:border-admin text-gray-800 text-mobile-base"
+            placeholder="请输入新密码（至少6位）"
+          >
+        </div>
+        <div class="mb-6">
+          <label for="confirm-password" class="block text-gray-700 mb-2 text-mobile-sm">确认新密码</label>
+          <input 
+            type="password" 
+            id="confirm-password" 
+            class="admin-input w-full px-4 py-4 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-admin/50 focus:border-admin text-gray-800 text-mobile-base"
+            placeholder="请再次输入新密码"
+          >
+        </div>
+        <div id="password-error" class="text-red-500 text-mobile-xs mb-4 hidden"></div>
+        <button id="save-password" class="touch-target bg-admin text-white py-4 px-8 rounded-full font-bold w-full shadow-lg hover:bg-admin/90 transition-all">
+          保存新密码
+        </button>
+        <button id="cancel-password" class="touch-target mt-4 w-full py-3 text-gray-600 font-medium text-mobile-sm">
+          取消
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 图标选择器弹窗 -->
+  <div id="icon-selector-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden modal-container">
+    <div class="bg-white rounded-xl w-[90%] max-w-sm overflow-hidden transform transition-all duration-300 scale-100 modal-content">
+      <div class="bg-admin p-4 text-center">
+        <h3 class="text-white text-mobile-lg font-bold">选择图标</h3>
+      </div>
+      <div class="p-5">
+        <div class="icon-selector mb-5">
+          <!-- 图标选项将动态生成 -->
+        </div>
+        <button id="icon-selector-close" class="touch-target w-full bg-gray-200 text-gray-700 py-3 rounded-lg font-medium hover:bg-gray-300 transition-all">
+          关闭
+        </button>
+      </div>
+    </div>
+  </div>
+  
   <script>
     // 全局变量
     let currentPhone = localStorage.getItem('currentPhone');
     let isDrawing = false;
+    
+    // 管理员相关变量
+    let isAdminLoggedIn = localStorage.getItem('isAdminLoggedIn') === 'true';
+    let currentAdminUser = localStorage.getItem('currentAdminUser') || '';
+    let adminEditedPrizes = null; // 存储编辑中的奖品数据
     
     // DOM元素
     const drawBtn = document.getElementById('draw-btn');
@@ -292,29 +539,62 @@
     const closePrizes = document.getElementById('close-prizes');
     const showPrizesBtn = document.getElementById('show-prizes');
     
-    // 奖品配置
-    const prizes = [
-      { id: 1, name: '宇树Go2 Air机器狗', probability: 0, icon: 'fa-trophy' },
-      { id: 2, name: '德龙咖啡机S3 Plus', probability: 0, icon: 'fa-gift' },
-      { id: 3, name: '美的商用微波炉EM925F4T-SS', probability: 0.001, icon: 'fa-star' },
-      { id: 4, name: '茶杯消毒柜28D-2', probability: 0.01, icon: 'fa-certificate' },
-      { id: 5, name: '3000-200元优惠券', probability: 0.039, icon: 'fa-ticket' },
-      { id: 6, name: '1000-50元优惠券', probability: 0.35, icon: 'fa-gift' },
-      { id: 7, name: '300-20元优惠券', probability: 0.6, icon: 'fa-tag' },
-      { id: 8, name: '谢谢参与', probability: 0, icon: 'fa-smile-o' }
-    ];
+    // 奖品配置 - 从localStorage加载，如果不存在则使用默认值
+    function loadPrizes() {
+      const savedPrizes = localStorage.getItem('prizesConfig');
+      if (savedPrizes) {
+        try {
+          return JSON.parse(savedPrizes);
+        } catch (e) {
+          console.error('加载奖品配置失败:', e);
+        }
+      }
+      // 默认奖品配置
+      const defaultPrizes = [
+        { id: 1, name: '宇树Go2 Air机器狗', probability: 0, icon: 'fa-trophy' },
+        { id: 2, name: '德龙咖啡机S3 Plus', probability: 0, icon: 'fa-gift' },
+        { id: 3, name: '美的商用微波炉EM925F4T-SS', probability: 0.001, icon: 'fa-star' },
+        { id: 4, name: '茶杯消毒柜28D-2', probability: 0.01, icon: 'fa-certificate' },
+        { id: 5, name: '3000-200元优惠券', probability: 0.039, icon: 'fa-ticket' },
+        { id: 6, name: '1000-50元优惠券', probability: 0.35, icon: 'fa-gift' },
+        { id: 7, name: '300-20元优惠券', probability: 0.6, icon: 'fa-tag' },
+        { id: 8, name: '谢谢参与', probability: 0, icon: 'fa-smile-o' }
+      ];
+      // 保存默认配置到localStorage
+      localStorage.setItem('prizesConfig', JSON.stringify(defaultPrizes));
+      return defaultPrizes;
+    }
     
-    // 奖品详情
-    const prizeDetails = {
-      1: { description: '宇树Go2 Air机器狗', value: '¥9997' },
-      2: { description: '德龙咖啡机S3 Plus', value: '¥3390' },
-      3: { description: '美的商用微波炉EM925F4T-SS', value: '¥1799' },
-      4: { description: '茶杯消毒柜28D-2', value: '¥549' },
-      5: { description: '3000-200元优惠券', value: '¥200' },
-      6: { description: '1000-50元优惠券', value: '¥50' },
-      7: { description: '300-20元优惠券', value: '¥20' },
-      8: { description: '谢谢参与', value: '无' }
-    };
+    let prizes = loadPrizes();
+    
+    // 奖品详情 - 从localStorage加载，如果不存在则使用默认值
+    function loadPrizeDetails() {
+      const savedDetails = localStorage.getItem('prizeDetailsConfig');
+      if (savedDetails) {
+        try {
+          return JSON.parse(savedDetails);
+        }
+        catch (e) {
+          console.error('加载奖品详情失败:', e);
+        }
+      }
+      // 默认奖品详情
+      const defaultDetails = {
+        1: { description: '宇树Go2 Air机器狗', value: '¥9997' },
+        2: { description: '德龙咖啡机S3 Plus', value: '¥3390' },
+        3: { description: '美的商用微波炉EM925F4T-SS', value: '¥1799' },
+        4: { description: '茶杯消毒柜28D-2', value: '¥549' },
+        5: { description: '3000-200元优惠券', value: '¥200' },
+        6: { description: '1000-50元优惠券', value: '¥50' },
+        7: { description: '300-20元优惠券', value: '¥20' },
+        8: { description: '谢谢参与', value: '无' }
+      };
+      // 保存默认详情到localStorage
+      localStorage.setItem('prizeDetailsConfig', JSON.stringify(defaultDetails));
+      return defaultDetails;
+    }
+    
+    let prizeDetails = loadPrizeDetails();
     
     // 格式化日期
     function formatDate(timestamp) {
@@ -350,6 +630,36 @@
     // 隐藏电话输入弹窗
     function hidePhoneModal() {
       phoneModal.style.display = 'none';
+    }
+    
+    // 加载修改日志
+    function loadChangeLogs() {
+      const logs = localStorage.getItem('adminChangeLogs');
+      if (logs) {
+        try {
+          return JSON.parse(logs);
+        } catch (e) {
+          console.error('加载修改日志失败:', e);
+        }
+      }
+      return [];
+    }
+    
+    // 保存修改日志
+    function saveChangeLog(admin, action, details) {
+      const logs = loadChangeLogs();
+      const logEntry = {
+        timestamp: new Date().toISOString(),
+        admin: admin,
+        action: action,
+        details: details
+      };
+      logs.push(logEntry);
+      // 只保留最近50条日志
+      if (logs.length > 50) {
+        logs.splice(0, logs.length - 50);
+      }
+      localStorage.setItem('adminChangeLogs', JSON.stringify(logs));
     }
     
     // 显示抽奖结果
@@ -698,6 +1008,813 @@
       showResult(testPrizeId);
     }
     
+    // 管理员登录验证（简单验证，实际应用应使用后端验证）
+    function validateAdminLogin(username, password) {
+      // 这里使用硬编码的管理员账号，实际应用应从后端验证
+      return username === 'admin' && password === 'admin123';
+    }
+    
+    // 显示管理员登录弹窗
+    function showAdminLoginModal() {
+      const adminLoginModal = document.getElementById('admin-login-modal');
+      if (adminLoginModal) {
+        adminLoginModal.style.display = 'flex';
+      }
+    }
+    
+    // 隐藏管理员登录弹窗
+    function hideAdminLoginModal() {
+      const adminLoginModal = document.getElementById('admin-login-modal');
+      const adminLoginError = document.getElementById('admin-login-error');
+      const adminUsername = document.getElementById('admin-username');
+      const adminPassword = document.getElementById('admin-password');
+      
+      if (adminLoginModal) {
+        adminLoginModal.style.display = 'none';
+      }
+      if (adminLoginError) {
+        adminLoginError.classList.add('hidden');
+      }
+      if (adminUsername) {
+        adminUsername.value = '';
+      }
+      if (adminPassword) {
+        adminPassword.value = '';
+      }
+    }
+    
+    // 管理员登录
+    function adminLogin() {
+      const username = document.getElementById('admin-username').value.trim();
+      const password = document.getElementById('admin-password').value.trim();
+      const errorElement = document.getElementById('admin-login-error');
+      
+      if (validateAdminLogin(username, password)) {
+        // 登录成功
+        isAdminLoggedIn = true;
+        currentAdminUser = username;
+        localStorage.setItem('isAdminLoggedIn', 'true');
+        localStorage.setItem('currentAdminUser', username);
+        
+        // 记录登录日志
+        saveChangeLog(username, '登录', '管理员成功登录系统');
+        
+        // 隐藏登录弹窗，显示管理面板
+        hideAdminLoginModal();
+        showAdminPanel();
+      } else {
+        // 登录失败
+        if (errorElement) {
+          errorElement.classList.remove('hidden');
+        }
+      }
+    }
+    
+    // 管理员登出
+    function adminLogout() {
+      isAdminLoggedIn = false;
+      currentAdminUser = '';
+      localStorage.removeItem('isAdminLoggedIn');
+      localStorage.removeItem('currentAdminUser');
+      
+      // 记录登出日志
+      saveChangeLog('system', '登出', '管理员已登出系统');
+      
+      // 隐藏管理面板
+      const adminPanelModal = document.getElementById('admin-panel-modal');
+      if (adminPanelModal) {
+        adminPanelModal.style.display = 'none';
+      }
+    }
+    
+    // 更新奖品概率并实时计算和显示概率信息
+      function updatePrizeProbability(prizeId, newProbability) {
+        if (adminEditedPrizes) {
+          const prize = adminEditedPrizes.find(p => p.id === prizeId);
+          if (prize) {
+            const newProbValue = parseFloat(newProbability) / 100;
+            
+            // 计算当前已使用的概率总和（不包括当前奖品）
+            const currentTotalProbability = adminEditedPrizes.reduce((sum, p) => {
+              return p.id === prizeId ? sum : sum + (p.probability || 0);
+            }, 0);
+            
+            // 检查设置新概率后是否会超过100%
+            const remainingProbability = 1 - currentTotalProbability;
+            const errorElement = document.getElementById(`probability-error-${prizeId}`);
+            
+            if (!isNaN(newProbValue) && newProbValue >= 0) {
+              if (newProbValue > remainingProbability) {
+                // 超出剩余可分配概率，显示错误提示
+                if (errorElement) {
+                  errorElement.textContent = `超出剩余可分配概率！最大可设置: ${(remainingProbability * 100).toFixed(3)}%`;
+                  errorElement.classList.remove('hidden');
+                }
+              } else {
+                // 设置有效，隐藏错误提示
+                if (errorElement) {
+                  errorElement.classList.add('hidden');
+                }
+                prize.probability = newProbValue;
+              }
+            } else {
+              // 无效输入，重置为0
+              prize.probability = 0;
+            }
+          }
+        }
+        
+        // 更新所有概率信息显示
+        updateProbabilityInfo();
+      }
+      
+      // 更新所有奖品的概率信息显示
+      function updateProbabilityInfo() {
+        if (!adminEditedPrizes) return;
+        
+        // 计算总概率
+        const totalProbability = adminEditedPrizes.reduce((sum, prize) => sum + (prize.probability || 0), 0);
+        const remainingProbability = 1 - totalProbability;
+        
+        // 更新每个奖品的概率信息
+        adminEditedPrizes.forEach(prize => {
+          const infoElement = document.getElementById(`probability-info-${prize.id}`);
+          if (infoElement) {
+            infoElement.innerHTML = `已使用: ${(totalProbability * 100).toFixed(3)}%, 剩余: ${(remainingProbability * 100).toFixed(3)}%`;
+          }
+        });
+      }
+    
+    // 获取管理员密码（从localStorage或使用默认值）
+    function getAdminPassword() {
+      return localStorage.getItem('adminPassword') || 'admin123';
+    }
+    
+    // 设置管理员密码
+    function setAdminPassword(newPassword) {
+      localStorage.setItem('adminPassword', newPassword);
+    }
+    
+    // 验证管理员登录
+    function validateAdminLogin(username, password) {
+      // 使用localStorage中的密码或默认密码
+      const storedPassword = getAdminPassword();
+      return username === 'admin' && password === storedPassword;
+    }
+    
+    // 显示修改密码弹窗
+    function showChangePasswordModal() {
+      const changePasswordModal = document.getElementById('change-password-modal');
+      const passwordError = document.getElementById('password-error');
+      const currentPassword = document.getElementById('current-password');
+      const newPassword = document.getElementById('new-password');
+      const confirmPassword = document.getElementById('confirm-password');
+      
+      if (passwordError) {
+        passwordError.classList.add('hidden');
+      }
+      if (currentPassword) {
+        currentPassword.value = '';
+      }
+      if (newPassword) {
+        newPassword.value = '';
+      }
+      if (confirmPassword) {
+        confirmPassword.value = '';
+      }
+      
+      if (changePasswordModal) {
+        changePasswordModal.style.display = 'flex';
+      }
+    }
+    
+    // 隐藏修改密码弹窗
+    function hideChangePasswordModal() {
+      const changePasswordModal = document.getElementById('change-password-modal');
+      if (changePasswordModal) {
+        changePasswordModal.style.display = 'none';
+      }
+    }
+    
+    // 保存新密码
+    function saveNewPassword() {
+      const currentPassword = document.getElementById('current-password').value;
+      const newPassword = document.getElementById('new-password').value;
+      const confirmPassword = document.getElementById('confirm-password').value;
+      const passwordError = document.getElementById('password-error');
+      
+      // 验证当前密码
+      if (currentPassword !== getAdminPassword()) {
+        if (passwordError) {
+          passwordError.textContent = '当前密码错误';
+          passwordError.classList.remove('hidden');
+        }
+        return;
+      }
+      
+      // 验证新密码长度
+      if (newPassword.length < 6) {
+        if (passwordError) {
+          passwordError.textContent = '新密码至少需要6个字符';
+          passwordError.classList.remove('hidden');
+        }
+        return;
+      }
+      
+      // 验证两次输入是否一致
+      if (newPassword !== confirmPassword) {
+        if (passwordError) {
+          passwordError.textContent = '两次输入的新密码不一致';
+          passwordError.classList.remove('hidden');
+        }
+        return;
+      }
+      
+      // 保存新密码
+      setAdminPassword(newPassword);
+      
+      // 记录修改日志
+      saveChangeLog('admin', '修改密码', '管理员密码已更新');
+      
+      // 隐藏弹窗
+      hideChangePasswordModal();
+      
+      // 显示成功提示
+      alert('密码修改成功！');
+    }
+    
+    // 显示管理员面板
+    function showAdminPanel() {
+      // 复制当前奖品配置到编辑缓冲区
+      adminEditedPrizes = JSON.parse(JSON.stringify(prizes));
+      
+      // 更新当前管理员显示
+      const currentAdminElement = document.getElementById('current-admin');
+      if (currentAdminElement) {
+        currentAdminElement.textContent = currentAdminUser;
+      }
+      
+      // 生成奖品编辑列表
+      generatePrizeEditList();
+      
+      // 显示修改日志
+      displayChangeLogs();
+      
+      // 显示管理面板
+      const adminPanelModal = document.getElementById('admin-panel-modal');
+      if (adminPanelModal) {
+        adminPanelModal.style.display = 'flex';
+      }
+    }
+    
+    // 生成奖品编辑列表
+    function generatePrizeEditList() {
+      const prizeEditList = document.getElementById('prize-edit-list');
+      if (!prizeEditList || !adminEditedPrizes) return;
+      
+      prizeEditList.innerHTML = '';
+      
+      // 添加奖品按钮
+      const addPrizeBtn = document.createElement('div');
+      addPrizeBtn.className = 'edit-item bg-gray-50 rounded-lg p-4 border border-dashed border-gray-300 text-center';
+      addPrizeBtn.innerHTML = `
+        <button id="add-prize-btn" class="w-full py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors">
+          <i class="fa fa-plus mr-2"></i>添加新奖品
+        </button>
+      `;
+      addPrizeBtn.addEventListener('click', showAddPrizeModal);
+      prizeEditList.appendChild(addPrizeBtn);
+      
+      adminEditedPrizes.forEach(prize => {
+        const prizeItem = document.createElement('div');
+        prizeItem.className = 'edit-item bg-white rounded-lg p-4 border border-gray-200';
+        prizeItem.dataset.prizeId = prize.id;
+        
+        const prizeDetail = prizeDetails[prize.id] || { description: '', value: '' };
+        
+        prizeItem.innerHTML = `
+          <div class="flex justify-between items-center mb-3">
+            <div class="font-bold text-gray-800">奖品 ${prize.id}</div>
+            <div class="flex space-x-3">
+              <div class="text-primary" onclick="selectPrizeIcon(${prize.id})" style="cursor: pointer;"><i class="fa fa-pencil"></i> 更换图标</div>
+              <div class="text-red-500 delete-prize" data-prize-id="${prize.id}" style="cursor: pointer;"><i class="fa fa-trash"></i> 删除</div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="block text-gray-600 text-mobile-xs mb-1">奖品名称</label>
+            <input 
+              type="text" 
+              value="${prize.name}" 
+              class="admin-input w-full px-3 py-2 rounded-lg border border-gray-300 text-mobile-sm"
+              oninput="updatePrizeName(${prize.id}, this.value)"
+              maxlength="30"
+            >
+          </div>
+          <div class="mb-3">
+            <label class="block text-gray-600 text-mobile-xs mb-1">中奖概率 (%)</label>
+            <input 
+              type="number" 
+              value="${(prize.probability * 100).toFixed(3)}" 
+              class="admin-input w-full px-3 py-2 rounded-lg border border-gray-300 text-mobile-sm"
+              oninput="updatePrizeProbability(${prize.id}, this.value)"
+              min="0" 
+              max="100" 
+              step="0.001"
+            >
+            <div id="probability-info-${prize.id}" class="text-xs text-gray-500 mt-1"></div>
+            <div id="probability-error-${prize.id}" class="text-xs text-red-500 mt-1 hidden"></div>
+          </div>
+          <div class="mb-3">
+            <label class="block text-gray-600 text-mobile-xs mb-1">图标</label>
+            <div class="flex items-center">
+              <div class="text-2xl text-primary mr-3"><i class="fa ${prize.icon}"></i></div>
+              <div class="text-mobile-xs text-gray-500">当前: ${prize.icon}</div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="block text-gray-600 text-mobile-xs mb-1">奖品描述</label>
+            <input 
+              type="text" 
+              value="${prizeDetail.description}" 
+              class="admin-input w-full px-3 py-2 rounded-lg border border-gray-300 text-mobile-sm"
+              oninput="updatePrizeDescription(${prize.id}, this.value)"
+              maxlength="50"
+            >
+          </div>
+          <div class="mb-2">
+            <label class="block text-gray-600 text-mobile-xs mb-1">奖品价值</label>
+            <input 
+              type="text" 
+              value="${prizeDetail.value}" 
+              class="admin-input w-full px-3 py-2 rounded-lg border border-gray-300 text-mobile-sm"
+              oninput="updatePrizeValue(${prize.id}, this.value)"
+              maxlength="20"
+            >
+          </div>
+        `;
+        
+        prizeEditList.appendChild(prizeItem);
+      });
+      
+      // 绑定删除按钮事件
+      document.querySelectorAll('.delete-prize').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const prizeId = parseInt(this.getAttribute('data-prize-id'));
+          deletePrize(prizeId);
+        });
+      });
+      
+      // 更新概率信息显示
+      updateProbabilityInfo();
+    }
+    
+    // 添加新奖品弹窗
+    function showAddPrizeModal() {
+      // 检查是否已存在添加奖品弹窗
+      let addPrizeModal = document.getElementById('add-prize-modal');
+      
+      if (!addPrizeModal) {
+        // 创建添加奖品弹窗
+        addPrizeModal = document.createElement('div');
+        addPrizeModal.id = 'add-prize-modal';
+        addPrizeModal.className = 'modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden';
+        addPrizeModal.innerHTML = `
+          <div class="modal-content bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 class="text-xl font-bold mb-4">添加新奖品</h3>
+            <div class="mb-4">
+              <label class="block text-gray-600 text-sm mb-1">奖品名称</label>
+              <input type="text" id="new-prize-name" class="admin-input w-full px-3 py-2 rounded-lg border border-gray-300" maxlength="30">
+            </div>
+            <div class="mb-4">
+              <label class="block text-gray-600 text-sm mb-1">中奖概率 (%)</label>
+              <input type="number" id="new-prize-probability" class="admin-input w-full px-3 py-2 rounded-lg border border-gray-300" min="0" max="100" step="0.001" value="0">
+              <div id="new-prize-remaining-info" class="text-xs text-gray-500 mt-1"></div>
+            </div>
+            <div class="mb-4">
+              <label class="block text-gray-600 text-sm mb-1">奖品描述</label>
+              <input type="text" id="new-prize-description" class="admin-input w-full px-3 py-2 rounded-lg border border-gray-300" maxlength="50">
+            </div>
+            <div class="mb-6">
+              <label class="block text-gray-600 text-sm mb-1">奖品价值</label>
+              <input type="text" id="new-prize-value" class="admin-input w-full px-3 py-2 rounded-lg border border-gray-300" maxlength="20">
+            </div>
+            <div class="flex justify-end space-x-3">
+              <button id="cancel-add-prize" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">取消</button>
+              <button id="confirm-add-prize" class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600">确认添加</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(addPrizeModal);
+        
+        // 绑定事件
+        document.getElementById('cancel-add-prize').addEventListener('click', function() {
+          addPrizeModal.style.display = 'none';
+        });
+        
+        document.getElementById('confirm-add-prize').addEventListener('click', addNewPrize);
+        
+        // 监听新奖品概率输入
+        document.getElementById('new-prize-probability').addEventListener('input', function() {
+          updateNewPrizeRemainingInfo();
+        });
+        
+        // 点击弹窗外部关闭
+        addPrizeModal.addEventListener('click', function(e) {
+          if (e.target === addPrizeModal) {
+            addPrizeModal.style.display = 'none';
+          }
+        });
+      }
+      
+      // 重置表单
+      document.getElementById('new-prize-name').value = '';
+      document.getElementById('new-prize-probability').value = '0';
+      document.getElementById('new-prize-description').value = '';
+      document.getElementById('new-prize-value').value = '';
+      
+      // 更新剩余概率信息
+      updateNewPrizeRemainingInfo();
+      
+      // 显示弹窗
+      addPrizeModal.style.display = 'flex';
+    }
+    
+    // 更新新奖品的剩余概率信息
+    function updateNewPrizeRemainingInfo() {
+      const currentTotalProbability = adminEditedPrizes.reduce((sum, prize) => sum + (prize.probability || 0), 0);
+      const remainingProbability = 1 - currentTotalProbability;
+      const infoElement = document.getElementById('new-prize-remaining-info');
+      
+      if (infoElement) {
+        infoElement.textContent = `当前已使用: ${(currentTotalProbability * 100).toFixed(3)}%, 最大可设置: ${(remainingProbability * 100).toFixed(3)}%`;
+      }
+    }
+    
+    // 添加新奖品
+    function addNewPrize() {
+      const name = document.getElementById('new-prize-name').value.trim();
+      const probabilityStr = document.getElementById('new-prize-probability').value;
+      const description = document.getElementById('new-prize-description').value.trim();
+      const value = document.getElementById('new-prize-value').value.trim();
+      
+      // 验证输入
+      if (!name) {
+        alert('请输入奖品名称');
+        return;
+      }
+      
+      const probability = parseFloat(probabilityStr) / 100;
+      
+      // 检查概率是否有效
+      if (isNaN(probability) || probability < 0) {
+        alert('请输入有效的概率值');
+        return;
+      }
+      
+      // 检查概率是否超过剩余可分配概率
+      const currentTotalProbability = adminEditedPrizes.reduce((sum, prize) => sum + (prize.probability || 0), 0);
+      const remainingProbability = 1 - currentTotalProbability;
+      
+      if (probability > remainingProbability) {
+        alert(`概率值不能超过剩余可分配概率！最大可设置: ${(remainingProbability * 100).toFixed(3)}%`);
+        return;
+      }
+      
+      if (!description) {
+        alert('请输入奖品描述');
+        return;
+      }
+      
+      if (!value) {
+        alert('请输入奖品价值');
+        return;
+      }
+      
+      // 生成新奖品ID
+      const maxId = adminEditedPrizes.length > 0 ? Math.max(...adminEditedPrizes.map(p => p.id)) : 0;
+      const newPrizeId = maxId + 1;
+      
+      // 添加新奖品
+      adminEditedPrizes.push({
+        id: newPrizeId,
+        name: name,
+        probability: probability,
+        icon: 'fa-gift' // 默认图标
+      });
+      
+      // 保存奖品详情
+      prizeDetails[newPrizeId] = {
+        description: description,
+        value: value
+      };
+      
+      // 关闭弹窗并刷新列表
+      const addPrizeModal = document.getElementById('add-prize-modal');
+      if (addPrizeModal) {
+        addPrizeModal.style.display = 'none';
+      }
+      
+      // 重新生成奖品编辑列表
+      generatePrizeEditList();
+      
+      // 记录操作日志
+      saveChangeLog(currentAdminUser, '添加奖品', `添加了新奖品: ${name}`);
+    }
+    
+    // 删除奖品
+    function deletePrize(prizeId) {
+      showConfirmModal(`确定要删除奖品 ${prizeId} 吗？此操作不可撤销。`, function() {
+        // 从编辑缓冲区中删除奖品
+        const prizeIndex = adminEditedPrizes.findIndex(p => p.id === prizeId);
+        if (prizeIndex !== -1) {
+          const deletedPrize = adminEditedPrizes[prizeIndex];
+          adminEditedPrizes.splice(prizeIndex, 1);
+          
+          // 删除奖品详情
+          delete prizeDetails[prizeId];
+          
+          // 重新生成奖品编辑列表
+          generatePrizeEditList();
+          
+          // 记录操作日志
+          saveChangeLog(currentAdminUser, '删除奖品', `删除了奖品: ${deletedPrize.name || 'ID ' + prizeId}`);
+        }
+      });
+    }
+    
+    // 更新奖品名称
+    function updatePrizeName(prizeId, newName) {
+      if (adminEditedPrizes) {
+        const prize = adminEditedPrizes.find(p => p.id === prizeId);
+        if (prize) {
+          prize.name = newName;
+        }
+      }
+    }
+    
+    // 更新奖品描述
+    function updatePrizeDescription(prizeId, newDescription) {
+      if (!prizeDetails[prizeId]) {
+        prizeDetails[prizeId] = { description: '', value: '' };
+      }
+      prizeDetails[prizeId].description = newDescription;
+    }
+    
+    // 更新奖品价值
+    function updatePrizeValue(prizeId, newValue) {
+      if (!prizeDetails[prizeId]) {
+        prizeDetails[prizeId] = { description: '', value: '' };
+      }
+      prizeDetails[prizeId].value = newValue;
+    }
+    
+    // 选择奖品图标
+    let currentEditingPrizeId = null;
+    function selectPrizeIcon(prizeId) {
+      currentEditingPrizeId = prizeId;
+      showIconSelector();
+    }
+    
+    // 显示图标选择器
+    function showIconSelector() {
+      const iconSelector = document.querySelector('.icon-selector');
+      if (!iconSelector) return;
+      
+      // 常用的Font Awesome图标列表
+      const availableIcons = [
+        'fa-trophy', 'fa-gift', 'fa-star', 'fa-certificate', 'fa-ticket',
+        'fa-tag', 'fa-smile-o', 'fa-heart', 'fa-diamond', 'fa-bolt',
+        'fa-coffee', 'fa-cutlery', 'fa-car', 'fa-plane', 'fa-rocket',
+        'fa-home', 'fa-laptop', 'fa-mobile', 'fa-camera', 'fa-music',
+        'fa-book', 'fa-paint-brush', 'fa-gamepad', 'fa-bicycle', 'fa-shopping-cart'
+      ];
+      
+      // 获取当前奖品的图标
+      let currentIcon = 'fa-gift';
+      if (adminEditedPrizes) {
+        const prize = adminEditedPrizes.find(p => p.id === currentEditingPrizeId);
+        if (prize) {
+          currentIcon = prize.icon;
+        }
+      }
+      
+      // 生成图标选择器
+      iconSelector.innerHTML = '';
+      availableIcons.forEach(icon => {
+        const iconOption = document.createElement('div');
+        iconOption.className = `icon-option text-2xl ${icon === currentIcon ? 'selected' : ''}`;
+        iconOption.innerHTML = `<i class="fa ${icon}"></i>`;
+        iconOption.onclick = () => {
+          selectIcon(icon);
+        };
+        iconSelector.appendChild(iconOption);
+      });
+      
+      // 显示图标选择器弹窗
+      const iconSelectorModal = document.getElementById('icon-selector-modal');
+      if (iconSelectorModal) {
+        iconSelectorModal.style.display = 'flex';
+      }
+    }
+    
+    // 选择图标
+    function selectIcon(icon) {
+      if (adminEditedPrizes && currentEditingPrizeId !== null) {
+        const prize = adminEditedPrizes.find(p => p.id === currentEditingPrizeId);
+        if (prize) {
+          prize.icon = icon;
+        }
+      }
+      
+      // 隐藏图标选择器
+      const iconSelectorModal = document.getElementById('icon-selector-modal');
+      if (iconSelectorModal) {
+        iconSelectorModal.style.display = 'none';
+      }
+      
+      // 更新编辑列表
+      generatePrizeEditList();
+    }
+    
+    // 显示确认弹窗
+    function showConfirmModal(message, onConfirm) {
+      const confirmModal = document.getElementById('confirm-modal');
+      const confirmMessage = document.getElementById('confirm-message');
+      const confirmOk = document.getElementById('confirm-ok');
+      
+      if (confirmModal && confirmMessage) {
+        confirmMessage.textContent = message;
+        confirmModal.style.display = 'flex';
+        
+        // 保存之前的事件处理器
+        const oldOnClick = confirmOk.onclick;
+        
+        // 设置新的确认事件
+        confirmOk.onclick = function() {
+          // 隐藏弹窗
+          confirmModal.style.display = 'none';
+          // 执行确认回调
+          if (typeof onConfirm === 'function') {
+            onConfirm();
+          }
+          // 恢复原始事件处理器
+          confirmOk.onclick = oldOnClick;
+        };
+      }
+    }
+    
+    // 隐藏确认弹窗
+    function hideConfirmModal() {
+      const confirmModal = document.getElementById('confirm-modal');
+      if (confirmModal) {
+        confirmModal.style.display = 'none';
+      }
+    }
+    
+    // 保存管理员修改
+    function saveAdminChanges() {
+      console.log('开始保存管理员修改');
+      // 数据验证
+      let hasError = false;
+      let errorMessage = '';
+      
+      if (adminEditedPrizes) {
+        // 验证每个奖品的名称
+        for (const prize of adminEditedPrizes) {
+          if (!prize.name || prize.name.trim() === '') {
+            hasError = true;
+            errorMessage = `奖品 ${prize.id} 的名称不能为空`;
+            break;
+          }
+          
+          // 验证奖品概率
+          if (isNaN(prize.probability) || prize.probability < 0 || prize.probability > 1) {
+            hasError = true;
+            errorMessage = `奖品 ${prize.id} 的概率设置无效`;
+            break;
+          }
+          
+          // 验证奖品描述和价值
+          const detail = prizeDetails[prize.id];
+          if (!detail.description || detail.description.trim() === '') {
+            hasError = true;
+            errorMessage = `奖品 ${prize.id} 的描述不能为空`;
+            break;
+          }
+          if (!detail.value || detail.value.trim() === '') {
+            hasError = true;
+            errorMessage = `奖品 ${prize.id} 的价值不能为空`;
+            break;
+          }
+        }
+        
+        // 验证概率总和（确保不超过1）
+        const totalProbability = adminEditedPrizes.reduce((sum, prize) => sum + prize.probability, 0);
+        if (totalProbability > 1) {
+          console.warn('概率总和超过100%，可能导致抽奖逻辑异常');
+          // 这里可以选择提示用户，但不阻止保存
+          if (confirm(`警告：所有奖品概率总和为 ${(totalProbability * 100).toFixed(2)}%，超过100%。\n这可能导致抽奖逻辑异常。\n是否继续保存？`)) {
+            // 用户确认继续
+          } else {
+            return; // 用户取消保存
+          }
+        }
+      }
+      
+      if (hasError) {
+        alert('保存失败：' + errorMessage);
+        return;
+      }
+      
+      // 显示确认弹窗
+      showConfirmModal('确定要保存所有修改吗？', function() {
+        // 保存修改
+        if (adminEditedPrizes) {
+          // 更新奖品配置
+          prizes = JSON.parse(JSON.stringify(adminEditedPrizes));
+          localStorage.setItem('prizesConfig', JSON.stringify(prizes));
+          
+          // 更新奖品详情
+          localStorage.setItem('prizeDetailsConfig', JSON.stringify(prizeDetails));
+          
+          // 记录修改日志
+          saveChangeLog(currentAdminUser, '修改奖品配置', '更新了抽奖奖品的配置信息');
+          
+          // 更新页面上的奖品显示
+          updatePrizesDisplay();
+          
+          // 显示成功提示
+          alert('保存成功！');
+          
+          // 更新日志显示
+          displayChangeLogs();
+        }
+      });
+    }
+    
+    // 更新页面上的奖品显示
+    function updatePrizesDisplay() {
+      prizes.forEach(prize => {
+        const prizeElement = document.getElementById(`prize-${prize.id}`);
+        if (prizeElement) {
+          // 更新奖品名称
+          const nameElement = prizeElement.querySelector('div:first-child');
+          if (nameElement) {
+            nameElement.textContent = prize.name;
+          }
+          
+          // 更新奖品图标
+          const iconElement = prizeElement.querySelector('div:last-child i');
+          if (iconElement) {
+            // 移除所有fa-*类
+            const classes = Array.from(iconElement.classList);
+            classes.forEach(cls => {
+              if (cls.startsWith('fa-') && cls !== 'fa') {
+                iconElement.classList.remove(cls);
+              }
+            });
+            // 添加新图标类
+            iconElement.classList.add(prize.icon);
+          }
+        }
+      });
+    }
+    
+    // 显示修改日志
+    function displayChangeLogs() {
+      const logs = loadChangeLogs();
+      const changeLogElement = document.getElementById('change-log');
+      
+      if (!changeLogElement) return;
+      
+      if (logs.length === 0) {
+        changeLogElement.innerHTML = '<div class="text-center text-gray-400">暂无修改记录</div>';
+        return;
+      }
+      
+      // 按时间倒序排序
+      logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      
+      let logHtml = '';
+      logs.forEach(log => {
+        const date = new Date(log.timestamp);
+        const formattedDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+        
+        logHtml += `
+          <div class="mb-2 pb-2 border-b border-gray-200 last:border-0 last:mb-0 last:pb-0">
+            <div class="flex justify-between">
+              <span class="font-medium">${log.admin}</span>
+              <span class="text-gray-400">${formattedDate}</span>
+            </div>
+            <div class="text-gray-700">${log.action}</div>
+            <div class="text-gray-500">${log.details}</div>
+          </div>
+        `;
+      });
+      
+      changeLogElement.innerHTML = logHtml;
+    }
+    
     // 测试函数 - 测试抽奖
     function testDraw() {
       console.log('测试抽奖功能');
@@ -777,9 +1894,125 @@
       // 移除已抽奖检查逻辑，由小程序端JS控制状态
     }
     
+    // 初始化管理员相关事件监听器
+    function initAdminEventListeners() {
+      // 管理员登录触发按钮
+      const adminLoginToggle = document.getElementById('admin-login-toggle');
+      if (adminLoginToggle) {
+        adminLoginToggle.addEventListener('click', showAdminLoginModal);
+      }
+      
+      // 管理员登录按钮
+      const adminLoginBtn = document.getElementById('admin-login-btn');
+      if (adminLoginBtn) {
+        adminLoginBtn.addEventListener('click', adminLogin);
+      }
+      
+      // 取消管理员登录
+      const adminCancelLogin = document.getElementById('admin-cancel-login');
+      if (adminCancelLogin) {
+        adminCancelLogin.addEventListener('click', hideAdminLoginModal);
+      }
+      
+      // 管理员登出
+      const adminLogoutBtn = document.getElementById('admin-logout');
+      if (adminLogoutBtn) {
+        adminLogoutBtn.addEventListener('click', function() {
+          showConfirmModal('确定要退出登录吗？', function() {
+            adminLogout();
+          });
+        });
+      }
+      
+      // 保存管理员修改
+      const adminSaveChanges = document.getElementById('admin-save-changes');
+      if (adminSaveChanges) {
+        // 移除可能存在的事件监听器，然后重新添加
+        adminSaveChanges.onclick = null;
+        adminSaveChanges.addEventListener('click', function() {
+          console.log('保存修改按钮被点击');
+          saveAdminChanges();
+        });
+      }
+      
+      // 修改密码相关事件监听器
+      const adminChangePassword = document.getElementById('admin-change-password');
+      if (adminChangePassword) {
+        adminChangePassword.addEventListener('click', showChangePasswordModal);
+      }
+      
+      const savePassword = document.getElementById('save-password');
+      if (savePassword) {
+        savePassword.addEventListener('click', saveNewPassword);
+      }
+      
+      const cancelPassword = document.getElementById('cancel-password');
+      if (cancelPassword) {
+        cancelPassword.addEventListener('click', hideChangePasswordModal);
+      }
+      
+      // 点击修改密码弹窗外部关闭
+      const changePasswordModal = document.getElementById('change-password-modal');
+      if (changePasswordModal) {
+        changePasswordModal.addEventListener('click', (e) => {
+          if (e.target === changePasswordModal) {
+            hideChangePasswordModal();
+          }
+        });
+      }
+      
+      // 确认弹窗取消按钮
+      const confirmCancel = document.getElementById('confirm-cancel');
+      if (confirmCancel) {
+        confirmCancel.addEventListener('click', hideConfirmModal);
+      }
+      
+      // 图标选择器关闭按钮
+      const iconSelectorClose = document.getElementById('icon-selector-close');
+      if (iconSelectorClose) {
+        iconSelectorClose.addEventListener('click', function() {
+          const iconSelectorModal = document.getElementById('icon-selector-modal');
+          if (iconSelectorModal) {
+            iconSelectorModal.style.display = 'none';
+          }
+        });
+      }
+      
+      // 点击管理员登录弹窗外部关闭
+      const adminLoginModal = document.getElementById('admin-login-modal');
+      if (adminLoginModal) {
+        adminLoginModal.addEventListener('click', (e) => {
+          if (e.target === adminLoginModal) {
+            hideAdminLoginModal();
+          }
+        });
+      }
+      
+      // 点击确认弹窗外部关闭
+      const confirmModal = document.getElementById('confirm-modal');
+      if (confirmModal) {
+        confirmModal.addEventListener('click', (e) => {
+          if (e.target === confirmModal) {
+            hideConfirmModal();
+          }
+        });
+      }
+      
+      // 点击图标选择器弹窗外部关闭
+      const iconSelectorModal = document.getElementById('icon-selector-modal');
+      if (iconSelectorModal) {
+        iconSelectorModal.addEventListener('click', (e) => {
+          if (e.target === iconSelectorModal) {
+            iconSelectorModal.style.display = 'none';
+          }
+        });
+      }
+    }
+    
     // 初始化
     function init() {
       initEventListeners();
+      initAdminEventListeners();
       
       // 添加测试按钮
       window.onload = function() {
@@ -820,8 +2053,23 @@
         // 添加到页面
         document.body.appendChild(testBtn);
         console.log('测试按钮已添加');
+        
+        // 如果管理员已登录，直接显示管理面板
+        if (isAdminLoggedIn) {
+          showAdminPanel();
+        }
       };
     }
+    
+    // 将函数绑定到window对象，以便在HTML中直接调用
+    window.selectPrizeIcon = selectPrizeIcon;
+    window.updatePrizeName = updatePrizeName;
+    window.updatePrizeDescription = updatePrizeDescription;
+    window.updatePrizeValue = updatePrizeValue;
+    window.updatePrizeProbability = updatePrizeProbability;
+    window.showAddPrizeModal = showAddPrizeModal;
+    window.addNewPrize = addNewPrize;
+    window.deletePrize = deletePrize;
     
     // 启动应用
     init();
